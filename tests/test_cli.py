@@ -1,10 +1,12 @@
 """Opções de inspeção por fase (é o que aparece no vídeo)."""
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from .util import EXEMPLOS, cli
+from .util import EXEMPLOS, RAIZ, cli
 
 SOMA_FOR = EXEMPLOS / "soma_for.uc"
 
@@ -61,6 +63,23 @@ class TestOpcoes(unittest.TestCase):
         prog = _arquivo_temporario(self, "{ int n; read(n); n *= 2; print(n); }")
         cod, out, _ = cli(prog, "--run", "--entrada", "21")
         self.assertEqual((cod, out.splitlines()[0]), (0, "42"))
+
+    def test_programa_sem_read_nao_espera_stdin(self):
+        # stdin é um pipe aberto (como num script): não pode bloquear
+        proc = subprocess.Popen([sys.executable, str(RAIZ / "uc.py"), str(SOMA_FOR), "--run"],
+                                cwd=RAIZ, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        try:
+            proc.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            self.fail("uc.py --run ficou esperando a entrada padrão")
+        finally:
+            proc.stdin.close()
+            proc.stdout.close()
+            proc.stderr.close()
+        self.assertEqual(proc.returncode, 0)
 
     def test_arquivo_inexistente(self):
         cod, _, err = cli("nao_existe.uc")

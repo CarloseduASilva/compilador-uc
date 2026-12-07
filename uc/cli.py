@@ -96,13 +96,18 @@ def mostrar_codigo(codigo):
 
 
 def _entrada_programa(codigo, entrada_arg):
+    """Valores para os LEIT: --entrada, senão a entrada padrão (pipe ou teclado).
+
+    Só toca na entrada padrão se o programa lê algo; um pipe aberto (como num
+    script) bloquearia para sempre num programa sem read.
+    """
     if entrada_arg is not None:
         return entrada_arg.replace(",", " ")
+    if not any(l.split(":")[-1].strip().startswith("LEIT") for l in codigo):
+        return ""
     if not sys.stdin.isatty():
         return sys.stdin.read()
-    if any(l.split(":")[-1].strip().startswith("LEIT") for l in codigo):
-        return input("entrada do programa> ")
-    return ""
+    return input("entrada do programa> ")
 
 
 def _interromper(erro):
