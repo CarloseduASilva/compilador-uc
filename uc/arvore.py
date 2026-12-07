@@ -78,11 +78,16 @@ def _tem_folha(no):
     return no.folha or any(_tem_folha(f) for f in no.filhos)
 
 
+# Só as listas são achatadas. Um comando dentro de outro (o corpo em
+# stmt → for_head stmt) tem o mesmo símbolo do pai, mas é um nível da árvore.
+LISTAS = {"stmts", "decls", "id_list"}
+
+
 def _filhos_visiveis(no):
     """Achata listas recursivas (stmts → stmts stmt) e oculta ramos sem tokens."""
     saida = []
     for f in no.filhos:
-        if not f.folha and f.simbolo == no.simbolo:
+        if not f.folha and f.simbolo == no.simbolo and no.simbolo in LISTAS:
             saida.extend(_filhos_visiveis(f))
         elif _tem_folha(f):
             saida.append(f)

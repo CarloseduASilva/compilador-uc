@@ -27,9 +27,10 @@ class Estado:
         self.g = Gerador()
         self.env = None          # escopo corrente
         self.top = 0             # próximo offset livre (absoluto)
-        self.blocos = []         # pilha: {env, prev_top, temp, for_ctx}
+        self.blocos = []         # pilha: {env, prev_top, temp, for_ctx, ordem}
+        self.n_blocos = 0        # blocos já abertos (ordem de abertura, para --tabela)
         self.ifs = []            # pilha de listas de pendências dos if
-        self.lacos = []          # pilha: {begin, exits}  (while, do-while e for)
+        self.lacos = []          # pilha: {begin, exits, nivel}  (while, do-while e for)
         self.fors = []           # pilha de contextos de for (passo a reemitir)
         self.registros = []      # pilha: (env, top) ao entrar em "record {"
         self.acessos = []        # pilha de tipos em acessos a arranjo
@@ -144,7 +145,9 @@ def p_block(p):
 def p_block_open(p):
     """block_open : '{'"""
     E.env = Env(prev=E.env, nivel=len(E.blocos) + 1)
-    E.blocos.append({"env": E.env, "prev_top": E.top, "temp": None, "for_ctx": None})
+    E.blocos.append({"env": E.env, "prev_top": E.top, "temp": None, "for_ctx": None,
+                     "ordem": E.n_blocos})
+    E.n_blocos += 1
     # Extensão: se este bloco é o corpo direto de um for, o passo do for será
     # reemitido no fim dele, antes do DMEM (como no while equivalente).
     # p.stack já não contém o '{': o topo é o símbolo anterior ao bloco.
@@ -165,7 +168,7 @@ def p_block_close(p):
     ctx = E.blocos.pop()
     if ctx["for_ctx"] is not None:
         reemitir_passo(ctx["for_ctx"])
-    E.escopos.append(registrar(ctx["env"]))
+    E.escopos.append(registrar(ctx["env"], ctx["ordem"]))
     E.g.emit("DMEM", str(ctx["env"].usage))
     E.top = ctx["prev_top"]
     E.env = E.env.prev
@@ -419,11 +422,16 @@ def p_stmt_if_else(p):
     E.g.backpatch(E.ifs.pop()["exits"], l2)
 
 
+def novo_laco(inicio):
+    """Contexto de laço (while, do-while, for). ``nivel`` = blocos abertos fora do laço."""
+    return {"begin": inicio, "exits": [], "nivel": len(E.blocos)}
+
+
 def p_while_start(p):
     """while_start :"""
     l1 = E.g.new_label()
     E.g.emit_here(l1)
-    E.lacos.append({"begin": l1, "exits": []})
+    E.lacos.append(novo_laco(l1))
 
 
 def p_while_head(p):
@@ -445,7 +453,7 @@ def p_do_start(p):
     """do_start : DO"""
     l1 = E.g.new_label()
     E.g.emit_here(l1)
-    E.lacos.append({"begin": l1, "exits": []})
+    E.lacos.append(novo_laco(l1))
 
 
 def p_stmt_do(p):
@@ -487,7 +495,7 @@ def p_for_begin(p):
     """for_begin :"""
     l1 = E.g.new_label()
     E.g.emit_here(l1)
-    E.lacos.append({"begin": l1, "exits": []})
+    E.lacos.append(novo_laco(l1))
 
 
 def p_for_cond(p):
@@ -540,7 +548,14 @@ def p_stmt_break(p):
     """stmt : BREAK ';'"""
     if not E.lacos:
         semantic_error(p.lineno(1), "break fora de um laço")
-    E.lacos[-1]["exits"].append(E.g.emit_marked("DSVS", comment="break"))
+    laco = E.lacos[-1]
+    # O break abandona os blocos abertos dentro do laço: libera a memória deles
+    # (senão o DMEM desses blocos nunca roda e a pilha cresce a cada saída).
+    # O tamanho de cada bloco já é final: as declarações vêm antes dos comandos.
+    abandonada = sum(b["env"].usage for b in E.blocos[laco["nivel"]:])
+    if abandonada:
+        E.g.emit("DMEM", str(abandonada), comment="break: libera os blocos que deixa")
+    laco["exits"].append(E.g.emit_marked("DSVS", comment="break"))
 
 
 # ------------------------------------------------------------

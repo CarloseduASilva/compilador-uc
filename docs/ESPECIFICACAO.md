@@ -7,8 +7,11 @@ compilador (léxica, sintática, semântica e geração de código MVP):
 2. a **atribuição composta** `x += e`, `x -= e`, `x *= e`, `x /= e`.
 
 Tudo o que não aparece aqui é a linguagem µC do Módulo 4, inalterada: o
-compilador gera, para os 13 programas válidos do corpus, o mesmo MVP do
-compilador de referência (`tests/test_referencia.py`).
+compilador gera, para os 13 programas válidos do corpus, as mesmas instruções
+MVP do compilador de referência — comparadas sem comentários e indentação, com
+rótulos renumerados e sem o `CONV` de `float`, que o MEPA 5.0 não tem
+(`tests/test_referencia.py`). A única divergência intencional de código está
+em 4.3.
 
 ---
 
@@ -93,7 +96,7 @@ Como é feito em uma única passada:
 
 1. **`for_begin`** cria `L1`, marca-o para a próxima instrução e empilha um
    contexto de laço `{begin: L1, exits: []}` — a mesma pilha do `while` e do
-   `do-while`, por isso o `break` funciona sem código novo.
+   `do-while`, por isso o `break` funciona sem código novo (ver 4.3).
 2. **`for_test`** emite `CRCT 1` se a condição foi omitida, emite o `DSVF` com
    destino pendente (entra em `exits`) e anota onde começa o código do passo.
 3. **`for_head`**, ao reconhecer o `)`, **recorta** do código tudo o que veio
@@ -174,3 +177,26 @@ CRCT 2
 SUBT
 ARMI 0,16    ; grava via temp
 ```
+
+### 4.3 `break` libera os blocos que abandona (correção da base)
+
+Um bloco reserva memória ao entrar (`AMEM` das declarações e do temp) e a
+devolve no `DMEM` do fecho. Um `break` dentro de blocos aninhados no laço
+pula esses `DMEM`; sem correção, cada saída por `break` deixava memória
+presa, e um programa válido que saísse ~1000 vezes por `break` estourava a
+pilha do MEPA. Agora o `break` emite, antes do desvio, um `DMEM` com o tamanho
+de todos os blocos abertos dentro do laço:
+
+```
+{ while (true) { int x; { int y; break; } } }
+
+    DMEM 16    ; break: libera os blocos que deixa (x + temp, y + temp)
+    DSVS L2    ; break
+```
+
+O tamanho já é conhecido em uma passada, porque as declarações de um bloco
+vêm antes dos seus comandos. Vale para `while`, `do-while` e `for` (a mesma
+regra), então a equivalência `for` × `while` continua. O compilador de
+referência não emite desvio nenhum para o `break`; nenhum programa do corpus
+usa `break`, então a conformidade da seção 1 não muda
+(`tests/test_regressao.py`, `TestBreakLiberaBlocos`).

@@ -21,7 +21,7 @@ $ python uc.py exemplos/crivo.uc --run --entrada 30
 …
 29
 
-(1429 instruções executadas pelo MEPA)
+(1370 instruções executadas pelo MEPA)
 ```
 
 ## Requisitos e instalação
@@ -72,7 +72,7 @@ Inspeção de cada fase:
 | `--fases` | todas | as cinco fases em sequência, com um cabeçalho para cada; num erro, para no cabeçalho da fase que falhou |
 
 Sem `--entrada`, um programa que usa `read` lê a entrada padrão (por pipe ou
-pelo teclado). Erros de compilação saem na saída de erro, no formato
+pelo teclado; no teclado, todos os valores numa linha só, separados por espaço). Erros de compilação saem na saída de erro, no formato
 `linha N: erro <fase>: <mensagem>`, com código de saída 1.
 
 ## Exemplos
@@ -104,13 +104,14 @@ python -m unittest -v
 | Arquivo | Verifica |
 |---|---|
 | `tests/test_corpus.py` | os 13 programas válidos do corpus compilam e (os 9 sem `float`) executam com a saída esperada; os 7 de erro são rejeitados com a mensagem e a linha certas |
-| `tests/test_referencia.py` | o MVP dos 13 válidos é igual ao do compilador de referência (`corpus/referencia/`); a gramática não tem conflitos LALR |
+| `tests/test_referencia.py` | o MVP dos 13 válidos tem as mesmas instruções do compilador de referência (`corpus/referencia/`), comparado sem comentários e indentação, com rótulos renumerados e sem o `CONV` de `float`; a gramática não tem conflitos LALR |
 | `tests/test_for.py` | o `for` em cada fase: aninhado, `break`, partes omitidas, corpo com e sem chaves, passo indireto, escopo do passo, erros |
 | `tests/test_compostas.py` | `+= -= *= /=` em cada tipo de alvo, a forma do código gerado e os erros de tipo |
 | `tests/test_equivalencia.py` | `for` e `while` reescrito geram MVP idêntico (7 pares) e as duas exceções documentadas |
 | `tests/test_exemplos.py` | cada programa de `exemplos/` com a saída esperada |
 | `tests/test_cli.py` | cada opção de inspeção, incluindo `--fases` parando na fase do erro |
 | `tests/test_mepa.py` | entrada de dados para o MEPA |
+| `tests/test_regressao.py` | os achados da revisão independente de código: `break` liberando os blocos, forma da árvore, BOM/UTF-16, entrada fechada, ordem da tabela |
 
 ## Limitações conhecidas
 

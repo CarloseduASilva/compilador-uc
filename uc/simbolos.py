@@ -49,12 +49,14 @@ class SimboloInfo:
 class EscopoInfo:
     nivel: int
     simbolos: list
+    ordem: int = 0       # ordem de abertura do bloco no programa
 
 
-def registrar(env):
+def registrar(env, ordem=0):
     """Fotografia do escopo no momento em que o bloco fecha."""
     return EscopoInfo(
         nivel=env.nivel,
+        ordem=ordem,
         simbolos=[SimboloInfo(s.nome, str(s.tipo), s.offset, s.linha, sorted(set(s.usos)))
                   for s in env.table.values()],
     )

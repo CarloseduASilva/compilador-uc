@@ -79,7 +79,7 @@ def mostrar_arvore(raiz, completa=False, so_for=False):
 
 
 def mostrar_tabela(escopos):
-    for escopo in sorted(escopos, key=lambda e: e.nivel):
+    for escopo in sorted(escopos, key=lambda e: e.ordem):
         print(f"Escopo de nível {escopo.nivel}" + ("  (bloco do programa)" if escopo.nivel == 1 else ""))
         if not escopo.simbolos:
             print("    (nenhuma variável declarada)")
@@ -107,7 +107,10 @@ def _entrada_programa(codigo, entrada_arg):
         return ""
     if not sys.stdin.isatty():
         return sys.stdin.read()
-    return input("entrada do programa> ")
+    try:
+        return input("entrada do programa (valores separados por espaço)> ")
+    except (EOFError, KeyboardInterrupt):
+        return None
 
 
 def _interromper(erro):
@@ -148,6 +151,10 @@ def mostrar_fases(fonte, entrada_arg):
 
 
 def rodar(codigo, entrada):
+    if entrada is None:
+        print("erro: o programa lê valores, mas nenhuma entrada foi fornecida (use --entrada)",
+              file=sys.stderr)
+        return 1
     exe = executar(codigo, entrada)
     for valor in exe.saida:
         print(valor)
@@ -178,9 +185,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     try:
-        fonte = Path(a.fonte).read_text(encoding="utf-8")
+        fonte = Path(a.fonte).read_text(encoding="utf-8-sig")   # aceita BOM
     except OSError as e:
         print(f"erro ao abrir {a.fonte!r}: {e.strerror}", file=sys.stderr)
+        return 1
+    except UnicodeDecodeError:
+        print(f"erro ao ler {a.fonte!r}: o arquivo não está em UTF-8", file=sys.stderr)
         return 1
 
     if a.fases:
