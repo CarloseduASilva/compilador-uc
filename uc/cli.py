@@ -110,6 +110,7 @@ def _entrada_programa(codigo, entrada_arg):
     try:
         return input("entrada do programa (valores separados por espaço)> ")
     except (EOFError, KeyboardInterrupt):
+        print(flush=True)           # o erro não fica na mesma linha do prompt
         return None
 
 

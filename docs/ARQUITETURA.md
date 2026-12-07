@@ -70,9 +70,10 @@ semântica verifica tipos e emite o MVP do trecho que acabou de reconhecer.
    volta (layout clássico, com dois desvios a mais por iteração), o código do passo é
    movido para depois do corpo. Resultado: o mesmo MVP do `while` equivalente,
    verificável com `diff`.
-3. **Composta indireta pelo temp.** `a[f(i)] += e` não pode calcular o
-   endereço duas vezes; ele vai para o temp do bloco e é lido com `CRVI` e
-   gravado com `ARMI`.
+3. **Composta indireta pelo temp.** Reescrito como `a[i] = a[i] + e`, o
+   `a[i] += e` calcularia o endereço de `a[i]` duas vezes; em vez disso, o
+   endereço é calculado uma vez, vai para o temp do bloco e é lido com `CRVI`
+   e gravado com `ARMI`.
 4. **Temp em offset absoluto.** O compilador de referência calcula o offset do
    temp de blocos internos de forma relativa e pode sobrescrever variáveis;
    aqui o temp de cada bloco fica no offset absoluto logo depois das suas

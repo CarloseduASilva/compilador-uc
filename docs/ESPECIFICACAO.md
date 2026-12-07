@@ -10,8 +10,9 @@ Tudo o que não aparece aqui é a linguagem µC do Módulo 4, inalterada: o
 compilador gera, para os 13 programas válidos do corpus, as mesmas instruções
 MVP do compilador de referência — comparadas sem comentários e indentação, com
 rótulos renumerados e sem o `CONV` de `float`, que o MEPA 5.0 não tem
-(`tests/test_referencia.py`). A única divergência intencional de código está
-em 4.3.
+(`tests/test_referencia.py`). Há duas divergências intencionais de código: o
+temp de cada bloco em offset absoluto (`docs/ARQUITETURA.md`, decisão 4) e o
+`break`, que libera os blocos que abandona (4.3).
 
 ---
 
@@ -96,7 +97,8 @@ Como é feito em uma única passada:
 
 1. **`for_begin`** cria `L1`, marca-o para a próxima instrução e empilha um
    contexto de laço `{begin: L1, exits: []}` — a mesma pilha do `while` e do
-   `do-while`, por isso o `break` funciona sem código novo (ver 4.3).
+   `do-while`, por isso o `break` do `for` usa a mesma regra dos outros laços
+   (ver 4.3).
 2. **`for_test`** emite `CRCT 1` se a condição foi omitida, emite o `DSVF` com
    destino pendente (entra em `exits`) e anota onde começa o código do passo.
 3. **`for_head`**, ao reconhecer o `)`, **recorta** do código tudo o que veio
