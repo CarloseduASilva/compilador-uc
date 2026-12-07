@@ -29,6 +29,10 @@ def executar(codigo, entrada="", limite=100000, pilha=2000):
     with tempfile.NamedTemporaryFile("w", suffix=".mepa", delete=False, encoding="utf-8") as tmp:
         tmp.write("\n".join(codigo) + "\n")
         caminho = tmp.name
+    # O LEIT do MEPA descarta o último caractere de cada linha (supõe '\n'):
+    # sem a quebra final, "21" seria lido como 2.
+    if not entrada.endswith("\n"):
+        entrada += "\n"
     try:
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
         proc = subprocess.run(

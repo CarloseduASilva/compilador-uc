@@ -31,11 +31,16 @@ def rodar(fonte, entrada=""):
     return exe.saida
 
 
+def _texto(dados):
+    # no Windows a saída em modo texto vem com CR LF
+    return dados.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
 def cli(*args, entrada=None, env=None):
     """Roda ``python uc.py ...`` e devolve (código, stdout, stderr)."""
     p = subprocess.run([sys.executable, str(RAIZ / "uc.py"), *map(str, args)], cwd=RAIZ,
                        input=(entrada or "").encode(), capture_output=True, env=env)
-    return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")
+    return p.returncode, _texto(p.stdout), _texto(p.stderr)
 
 
 def normalizar(linhas):

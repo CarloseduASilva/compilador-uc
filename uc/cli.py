@@ -105,6 +105,43 @@ def _entrada_programa(codigo, entrada_arg):
     return ""
 
 
+def _interromper(erro):
+    """Mostra o erro de compilação (stderr) e encerra com código 1."""
+    sys.stdout.flush()
+    print(erro, file=sys.stderr)
+    sys.stderr.flush()
+    print("\ncompilação interrompida: nenhum código MVP foi gerado")
+    return 1
+
+
+def mostrar_fases(fonte, entrada_arg):
+    """Todas as fases em ordem; num erro, para no cabeçalho da fase que falhou.
+
+    As fases 2, 3 e 4 rodam juntas, numa única passada do parser; aqui elas
+    são exibidas separadamente para a inspeção.
+    """
+    _cabecalho("1. ANÁLISE LÉXICA — tokens")
+    try:
+        mostrar_tokens(fonte)
+        r = compilar(fonte, arvore_sintatica=True)
+    except CompileError as e:
+        if e.fase in ("sintático", "semântico"):
+            _cabecalho("2. ANÁLISE SINTÁTICA — árvore")
+            if e.fase == "semântico":
+                print("(sintaxe e semântica são verificadas na mesma passada:"
+                      " a árvore ficou incompleta)")
+                _cabecalho("3. ANÁLISE SEMÂNTICA — tabela de símbolos")
+        return _interromper(e)
+    _cabecalho("2. ANÁLISE SINTÁTICA — árvore" + (" do comando for" if _comandos_for(r.arvore) else ""))
+    mostrar_arvore(r.arvore, so_for=True)
+    _cabecalho("3. ANÁLISE SEMÂNTICA — tabela de símbolos")
+    mostrar_tabela(r.escopos)
+    _cabecalho("4. GERAÇÃO DE CÓDIGO — MVP (MEPA 5.0)")
+    mostrar_codigo(r.codigo)
+    _cabecalho("5. EXECUÇÃO NO MEPA")
+    return rodar(r.codigo, _entrada_programa(r.codigo, entrada_arg))
+
+
 def rodar(codigo, entrada):
     exe = executar(codigo, entrada)
     for valor in exe.saida:
@@ -141,9 +178,12 @@ def main(argv=None):
         print(f"erro ao abrir {a.fonte!r}: {e.strerror}", file=sys.stderr)
         return 1
 
-    quer_arvore = a.arvore or a.arvore_completa or a.arvore_for or a.fases
+    if a.fases:
+        return mostrar_fases(fonte, a.entrada)
+
+    quer_arvore = a.arvore or a.arvore_completa or a.arvore_for
     try:
-        if a.tokens and not a.fases:
+        if a.tokens:
             mostrar_tokens(fonte)
         r = compilar(fonte, arvore_sintatica=quer_arvore)
     except CompileError as e:
@@ -152,18 +192,6 @@ def main(argv=None):
 
     if a.output:
         Path(a.output).write_text("\n".join(r.codigo) + "\n", encoding="utf-8")
-
-    if a.fases:
-        _cabecalho("1. ANÁLISE LÉXICA — tokens")
-        mostrar_tokens(fonte)
-        _cabecalho("2. ANÁLISE SINTÁTICA — árvore" + (" do comando for" if _comandos_for(r.arvore) else ""))
-        mostrar_arvore(r.arvore, so_for=True)
-        _cabecalho("3. ANÁLISE SEMÂNTICA — tabela de símbolos")
-        mostrar_tabela(r.escopos)
-        _cabecalho("4. GERAÇÃO DE CÓDIGO — MVP (MEPA 5.0)")
-        mostrar_codigo(r.codigo)
-        _cabecalho("5. EXECUÇÃO NO MEPA")
-        return rodar(r.codigo, _entrada_programa(r.codigo, a.entrada))
 
     if quer_arvore:
         mostrar_arvore(r.arvore, completa=a.arvore_completa, so_for=a.arvore_for)
