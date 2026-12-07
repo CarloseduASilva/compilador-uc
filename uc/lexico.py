@@ -21,6 +21,8 @@ reserved = {
     "char": "CHAR",
     "bool": "BOOL",
     "record": "RECORD",
+    # Extensão (Módulo 5): comando for
+    "for": "FOR",
 }
 
 tokens = [

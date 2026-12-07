@@ -145,6 +145,11 @@ def p_block_open(p):
     """block_open : '{'"""
     E.env = Env(prev=E.env, nivel=len(E.blocos) + 1)
     E.blocos.append({"env": E.env, "prev_top": E.top, "temp": None, "for_ctx": None})
+    # Extensão: se este bloco é o corpo direto de um for, o passo do for será
+    # reemitido no fim dele, antes do DMEM (como no while equivalente).
+    # p.stack já não contém o '{': o topo é o símbolo anterior ao bloco.
+    if p.stack[-1].type == "for_head":
+        E.blocos[-1]["for_ctx"] = E.fors[-1]
 
 
 def p_block_temp(p):
@@ -158,6 +163,8 @@ def p_block_temp(p):
 def p_block_close(p):
     """block_close : '}'"""
     ctx = E.blocos.pop()
+    if ctx["for_ctx"] is not None:
+        reemitir_passo(ctx["for_ctx"])
     E.escopos.append(registrar(ctx["env"]))
     E.g.emit("DMEM", str(ctx["env"].usage))
     E.top = ctx["prev_top"]
@@ -448,6 +455,83 @@ def p_stmt_do(p):
     l2 = E.g.new_label()
     E.g.emit("DSVF", l2)
     E.g.emit("DSVS", laco["begin"])
+    E.g.emit_here(l2)
+    E.g.backpatch(laco["exits"], l2)
+
+
+# ------------------------------------------------------------
+# Extensão (Módulo 5): for (init; cond; passo) corpo
+#
+# Traduzido para o MVP do while equivalente  init; while (cond) { corpo passo; }
+#
+#   init                 for_init
+#   L1: cond             for_begin + for_cond   (cond vazia: CRCT 1)
+#   DSVF L2              for_test
+#   corpo                stmt
+#   passo                cortado em for_head e reemitido aqui
+#   DSVS L1
+#   L2: ...
+#
+# O passo é analisado (e gerado) na ordem do texto, antes do corpo; o código
+# dele é recortado e guardado em E.fors até o fim do corpo. Se o corpo é um
+# bloco, o passo entra antes do DMEM desse bloco, exatamente onde o while o
+# teria; senão, logo depois do comando do corpo.
+# ------------------------------------------------------------
+
+def p_for_init(p):
+    """for_init : atrib
+                | empty"""
+
+
+def p_for_begin(p):
+    """for_begin :"""
+    l1 = E.g.new_label()
+    E.g.emit_here(l1)
+    E.lacos.append({"begin": l1, "exits": []})
+
+
+def p_for_cond(p):
+    """for_cond : bool"""
+    require_bool(p[1], p.lineno(1))
+    p[0] = True
+
+
+def p_for_cond_vazia(p):
+    """for_cond : empty"""
+    p[0] = False
+
+
+def p_for_test(p):
+    """for_test :"""
+    if not p[-2]:                       # p[-2] é for_cond: condição omitida = verdadeiro
+        E.g.emit("CRCT", "1")
+    E.lacos[-1]["exits"].append(E.g.emit_marked("DSVF"))
+    p[0] = len(E.g.code)                # o código do passo começa aqui
+
+
+def p_for_passo(p):
+    """for_passo : atrib
+                 | empty"""
+
+
+def p_for_head(p):
+    """for_head : FOR '(' for_init ';' for_begin for_cond ';' for_test for_passo ')'"""
+    E.fors.append({"passo": E.g.cortar(p[8]), "reemitido": False})
+
+
+def reemitir_passo(ctx):
+    E.g.reemitir(ctx["passo"])
+    ctx["reemitido"] = True
+
+
+def p_stmt_for(p):
+    """stmt : for_head stmt"""
+    ctx = E.fors.pop()
+    if not ctx["reemitido"]:            # corpo sem bloco
+        reemitir_passo(ctx)
+    laco = E.lacos.pop()
+    E.g.emit("DSVS", laco["begin"])
+    l2 = E.g.new_label()
     E.g.emit_here(l2)
     E.g.backpatch(laco["exits"], l2)
 
