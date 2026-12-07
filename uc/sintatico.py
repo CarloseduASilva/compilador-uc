@@ -277,6 +277,32 @@ def p_atrib_simples(p):
     store_into(p[1], p[3], p.lineno(2))
 
 
+# Extensão (Módulo 5): x op= e  equivale a  x = x op e.
+# op_comp reduz depois do lhs e ANTES do lado direito, então é o lugar de
+# carregar o valor atual do alvo (p[-1] é o lhs na pilha do parser).
+def p_op_comp(p):
+    """op_comp : PLUS_ASSIGN
+               | MINUS_ASSIGN
+               | TIMES_ASSIGN
+               | DIV_ASSIGN"""
+    alvo = p[-1]
+    if alvo["indirect"]:
+        E.g.emit("CRVI", f"0,{alvo['temp']}", comment="valor atual via temp")
+    else:
+        E.g.emit("CRVL", f"0,{alvo['symbol'].offset}", comment=alvo["symbol"].nome)
+    p[0] = {"PLUS_ASSIGN": "SOMA", "MINUS_ASSIGN": "SUBT",
+            "TIMES_ASSIGN": "MULT", "DIV_ASSIGN": "DIVI"}[p.slice[1].type]
+
+
+def p_atrib_composta(p):
+    """atrib : lhs op_comp bool"""
+    alvo, tipo_valor, linha = p[1], p[3], p.lineno(2)
+    if not (is_numeric(alvo["type"]) and is_numeric(tipo_valor)):
+        semantic_error(linha, f"tipos {alvo['type']} e {tipo_valor} são incompatíveis")
+    E.g.emit(p[2])
+    store_into(alvo, max_type(alvo["type"], tipo_valor), linha)
+
+
 def p_stmt_read(p):
     """stmt : READ '(' lhs ')' ';'"""
     E.g.emit("LEIT")

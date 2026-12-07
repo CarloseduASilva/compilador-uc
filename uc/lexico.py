@@ -28,6 +28,8 @@ tokens = [
     "EQ", "NE", "LE", "GE", "LT", "GT",
     "AND", "OR", "NOT",
     "ASSIGN",
+    # Extensão (Módulo 5): atribuição composta
+    "PLUS_ASSIGN", "MINUS_ASSIGN", "TIMES_ASSIGN", "DIV_ASSIGN",
 ] + list(reserved.values())
 
 literals = "{}()[],;.+-*/#&"
@@ -43,6 +45,11 @@ t_NOT = r"!"
 t_LT = r"<"
 t_GT = r">"
 t_ASSIGN = r"="
+# Extensão: como regras-string vêm antes dos literais, "+=" nunca vira '+' '='.
+t_PLUS_ASSIGN = r"\+="
+t_MINUS_ASSIGN = r"-="
+t_TIMES_ASSIGN = r"\*="
+t_DIV_ASSIGN = r"/="
 
 t_ignore = " \t\r"
 
