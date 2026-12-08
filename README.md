@@ -11,7 +11,8 @@ PLY, estendido com duas construções que atravessam todas as fases:
   registro e ponteiros.
 
 A especificação está em [`docs/ESPECIFICACAO.md`](docs/ESPECIFICACAO.md) e a
-organização do código em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+organização do código em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md); a
+proposta de trilha (escopo e riscos) em [`docs/PROPOSTA.md`](docs/PROPOSTA.md).
 
 ```
 $ python uc.py exemplos/crivo.uc --run --entrada 30
@@ -131,5 +132,5 @@ mepa/              interpretador MEPA 5.0 (cópia do material da disciplina)
 corpus/            programas do corpus do Módulo 4 e saídas do compilador de referência
 exemplos/          programas da extensão (usados no vídeo)
 tests/             testes (unittest)
-docs/              especificação e arquitetura
+docs/              proposta, especificação e arquitetura
 ```
